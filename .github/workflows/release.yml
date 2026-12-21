@@ -25,18 +25,24 @@ jobs:
       - name: Check the tag matches the crate version
         run: test "${GITHUB_REF_NAME#v}" = "$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "minimalloc-rs") | .version')"
 
-      - uses: rust-lang/crates-io-auth-action@v1
-        id: auth
-
       # Lets a release re-run after a partial failure, and covers 0.1.0, which
       # was published by hand before trusted publishing could be configured.
-      - name: Publish to crates.io
+      - name: Check whether this version is already on crates.io
+        id: registry
         run: |
           if curl -fsS -o /dev/null -A "minimalloc-rs release workflow" "https://crates.io/api/v1/crates/minimalloc-rs/${GITHUB_REF_NAME#v}"; then
-            echo "minimalloc-rs ${GITHUB_REF_NAME#v} is already on crates.io"
+            echo "published=true" >> "$GITHUB_OUTPUT"
           else
-            cargo publish --locked
+            echo "published=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - uses: rust-lang/crates-io-auth-action@v1
+        if: steps.registry.outputs.published == 'false'
+        id: auth
+
+      - name: Publish to crates.io
+        if: steps.registry.outputs.published == 'false'
+        run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
