@@ -30,3 +30,8 @@ rustc-ice-*.txt
 __pycache__/
 .venv/
 *.so
+
+# Swift package build products (scripts/build-swift.sh)
+/.build
+/bindings/swift/minimallocFFI.xcframework
+/bindings/swift/Sources/MiniMalloc/minimalloc.swift

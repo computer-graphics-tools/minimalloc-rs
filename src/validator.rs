@@ -25,6 +25,7 @@ pub enum ValidationResult {
 /// Checks a solution against a problem: offsets in range, fixed offsets kept,
 /// alignment respected, height correct, and no two buffers overlapping in both
 /// space and time.
+#[cfg_attr(feature = "bindings-uniffi", uniffi::export)]
 pub fn validate(
     problem: &Problem,
     solution: &Solution,

@@ -14,7 +14,7 @@ use pyo3::{
     exceptions::PyTypeError,
     pyclass,
     pyclass::CompareOp,
-    pyfunction, pymethods, pymodule,
+    pyfunction, pymethods,
     types::{
         PyAnyMethods, PyFloat, PyInt, PyIterator, PyModule, PyModuleMethods,
         PySet,
@@ -616,10 +616,10 @@ fn sweep(problem: &Problem) -> Result<SweepResult, Error> {
     crate::sweep(problem)
 }
 
-#[pymodule]
-fn _minimalloc(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    mirai_bindings::register_classes(module)?;
+/// Adds what the exported classes don't cover to the `_minimalloc` module.
+pub fn init(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<Duration>()?;
+    module.add_class::<SolverParams>()?;
     let interval = module.getattr("Interval")?;
     for alias in ["Lifespan", "Window", "SectionRange"] {
         module.add(alias, &interval)?;

@@ -86,6 +86,33 @@ scripts/fetch-upstream.sh   # upstream MiniMalloc at the ported revision
 uv run --no-sync --project bindings/python python -m pytest external/minimalloc/python/tests
 ```
 
+## Swift and Kotlin
+
+The `bindings-uniffi` feature exports the solver through
+[UniFFI](https://mozilla.github.io/uniffi-rs/). The exported API is:
+
+- **Records:** `Buffer`, `Problem`, `Solution` and `SolverParams`.
+- **Classes:** `Solver`, with `solve`, `computeIrreducibleInfeasibleSubset`,
+  `backtracks` and `cancel`.
+- **Functions:** `validate`, `fromCsv` and `toCsv`.
+- **Errors:** thrown as `MiniMallocError` in Swift and
+  `MiniMallocException` in Kotlin.
+
+`SolverParams.preorderingHeuristics` has no default. Pass
+`["WAT", "TAW", "TWA"]` to match the Rust defaults.
+
+The Swift package at the repository root wraps a binary target that you build
+first. It covers macOS, iOS and the iOS simulator:
+
+```sh
+scripts/build-swift.sh   # bindings/swift/minimallocFFI.xcframework + generated sources
+swift test
+```
+
+`scripts/test-kotlin.sh` generates the Kotlin package `minimalloc` and builds
+the host library. It then runs `bindings/kotlin/MiniMallocTest.kt` with
+`kotlinc` and JNA.
+
 ## Releasing
 
 Bump `version` in `Cargo.toml`, merge, and push a `v<version>` tag. The

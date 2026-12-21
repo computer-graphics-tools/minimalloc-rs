@@ -112,6 +112,18 @@ pub fn to_csv(
 /// Parses a CSV like the one written by [`to_csv`] (with buffers listed in any
 /// order). `offset` and `hint` columns are stored into each buffer; a negative
 /// hint means "no hint". Parsing stops at the first empty line.
+/// [`to_csv`] for UniFFI, which can't pass an optional reference.
+#[cfg(feature = "bindings-uniffi")]
+#[uniffi::export(name = "to_csv")]
+fn uniffi_to_csv(
+    problem: &Problem,
+    solution: Option<Solution>,
+    old_format: bool,
+) -> Result<String, Error> {
+    to_csv(problem, solution.as_ref(), old_format)
+}
+
+#[cfg_attr(feature = "bindings-uniffi", uniffi::export)]
 pub fn from_csv(input: &str) -> Result<Problem, Error> {
     let mut addend = 0;
     let mut problem = Problem::default();

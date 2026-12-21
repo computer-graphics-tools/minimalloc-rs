@@ -1,0 +1,9 @@
+# Swift and Kotlin have their own `Error` and `Exception` types.
+[bindings.swift.rename]
+Error = "MiniMallocError"
+
+[bindings.kotlin]
+package_name = "minimalloc"
+
+[bindings.kotlin.rename]
+Error = "MiniMallocError"

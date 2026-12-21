@@ -27,16 +27,14 @@ pub struct Solver {
     cancelled: Arc<AtomicBool>,
 }
 
+#[cfg_attr(feature = "bindings-uniffi", uniffi::export)]
 impl Solver {
+    #[cfg_attr(feature = "bindings-uniffi", uniffi::constructor)]
     pub fn new(params: SolverParams) -> Self {
         Self {
             params,
             ..Self::default()
         }
-    }
-
-    pub fn params(&self) -> &SolverParams {
-        &self.params
     }
 
     /// Partitions the problem, then solves each partition independently.
@@ -92,6 +90,12 @@ impl Solver {
             }
         }
         Ok(subset)
+    }
+}
+
+impl Solver {
+    pub fn params(&self) -> &SolverParams {
+        &self.params
     }
 
     fn reset(&self) {

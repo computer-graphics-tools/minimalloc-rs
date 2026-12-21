@@ -27,6 +27,8 @@ pub use sweeper::{
 };
 pub use validator::{ValidationResult, validate};
 
+mirai_bindings::setup!(_minimalloc, python::init);
+
 /// An index into a problem's list of buffers.
 pub type BufferIdx = i64;
 /// The maximum memory capacity of a problem.
