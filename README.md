@@ -42,6 +42,36 @@ techniques. Unlike the C++ library, invalid input (for example an empty
 lifespan or a zero alignment) is rejected with an `Error` instead of being
 undefined behavior.
 
+## Performance
+
+On upstream's 11 challenging benchmarks the port is about 19% faster than
+the C++ solver overall: 13.5 s in total against 16.4 s, a geometric-mean
+time ratio of 0.81. Both produce byte-identical outputs:
+
+| Benchmark | C++ (s) | Rust (s) | Rust / C++ |
+| --- | ---: | ---: | ---: |
+| A | 2.94 | 2.51 | 0.85 |
+| B | 1.95 | 1.35 | 0.69 |
+| C | 0.35 | 0.27 | 0.76 |
+| D | 1.58 | 1.23 | 0.78 |
+| E | 1.91 | 1.44 | 0.75 |
+| F | 2.62 | 2.51 | 0.96 |
+| G | 0.53 | 0.52 | 0.99 |
+| H | 0.78 | 0.79 | 1.02 |
+| I | 2.81 | 1.94 | 0.69 |
+| J | 0.54 | 0.51 | 0.93 |
+| K | 0.38 | 0.40 | 1.05 |
+
+How the numbers were measured:
+
+- **Hardware:** an Apple M5 Max.
+- **Runs:** the median end-to-end wall time of 5 runs per benchmark, with
+  default solver parameters. The C++ and Rust runs alternated.
+- **C++:** upstream's CLI at `4149a91`, built with CMake in Release mode by
+  Apple clang 21.
+- **Rust:** an equivalent CLI built on this crate with the default
+  `release` profile.
+
 ## Python
 
 The `bindings-pyo3` feature builds `minimalloc._minimalloc`, the module
