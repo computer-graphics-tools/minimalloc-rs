@@ -113,12 +113,6 @@ swift test
 the host library. It then runs `bindings/kotlin/MiniMallocTest.kt` with
 `kotlinc` and JNA.
 
-## Releasing
-
-Bump `version` in `Cargo.toml`, merge, and push a `v<version>` tag. The
-`Release` workflow runs CI, publishes to crates.io through trusted publishing
-and creates the GitHub release. CI currently runs on macOS only.
-
 ## License
 
 This crate's own code is MIT licensed ([LICENSE](https://github.com/computer-graphics-tools/minimalloc-rs/blob/main/LICENSE)). The solver is a port
