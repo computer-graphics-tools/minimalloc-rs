@@ -14,7 +14,7 @@ own Python test suite runs unmodified against this crate's Python extension.
 
 ```toml
 [dependencies]
-minimalloc-rs = "0.1"
+minimalloc-rs = "0.2"
 ```
 
 ```rust
@@ -101,8 +101,15 @@ The `bindings-uniffi` feature exports the solver through
 `SolverParams.preorderingHeuristics` has no default. Pass
 `["WAT", "TAW", "TWA"]` to match the Rust defaults.
 
-The Swift package at the repository root wraps a binary target that you build
-first. It covers macOS, iOS and the iOS simulator:
+The Swift package at the repository root covers macOS, iOS and the iOS
+simulator. Release tags pin a prebuilt binary target, so you can depend on the
+package directly:
+
+```swift
+.package(url: "https://github.com/computer-graphics-tools/minimalloc-rs", from: "0.2.1")
+```
+
+On `main`, build the binary target first:
 
 ```sh
 scripts/build-swift.sh   # bindings/swift/minimallocFFI.xcframework + generated sources

@@ -1,52 +1,65 @@
 name: Release
 
+# Run from the Actions tab on main after bumping `version` in Cargo.toml. It
+# releases that version to GitHub (with the Swift binary) and crates.io.
 on:
-  push:
-    tags:
-      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   check:
+    if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
-  publish:
+  # SwiftPM reads the binary target's URL and checksum from the tagged commit,
+  # so the tag points at a release commit on top of main that pins them and
+  # adds the generated Swift sources.
+  github:
+    name: GitHub release
     needs: check
     runs-on: macos-latest
     permissions:
       contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios
+      - name: Read the crate version
+        run: echo "VERSION=$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "minimalloc-rs") | .version')" >> "$GITHUB_ENV"
+      - run: scripts/build-swift.sh
+      - name: Create the release commit and tag
+        run: |
+          archive=minimallocFFI.xcframework.zip
+          (cd bindings/swift && ditto -c -k --sequesterRsrc --keepParent minimallocFFI.xcframework "$RUNNER_TEMP/$archive")
+          checksum="$(swift package compute-checksum "$RUNNER_TEMP/$archive")"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/$archive"
+          sed -i '' "s|path: \"bindings/swift/minimallocFFI.xcframework\"|url: \"$url\", checksum: \"$checksum\"|" Package.swift
+          grep -q "$checksum" Package.swift
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Package.swift
+          git add --force bindings/swift/Sources/MiniMalloc/minimalloc.swift
+          git commit --quiet -m "release $VERSION"
+          git tag "v$VERSION"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" "$RUNNER_TEMP/$archive" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  crates-io:
+    name: crates.io
+    needs: github
+    runs-on: macos-latest
+    permissions:
       id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-
-      - name: Check the tag matches the crate version
-        run: test "${GITHUB_REF_NAME#v}" = "$(cargo metadata --locked --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "minimalloc-rs") | .version')"
-
-      # Lets a release re-run after a partial failure, and covers 0.1.0, which
-      # was published by hand before trusted publishing could be configured.
-      - name: Check whether this version is already on crates.io
-        id: registry
-        run: |
-          if curl -fsS -o /dev/null -A "minimalloc-rs release workflow" "https://crates.io/api/v1/crates/minimalloc-rs/${GITHUB_REF_NAME#v}"; then
-            echo "published=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "published=false" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: rust-lang/crates-io-auth-action@v1
-        if: steps.registry.outputs.published == 'false'
         id: auth
-
-      - name: Publish to crates.io
-        if: steps.registry.outputs.published == 'false'
-        run: cargo publish --locked
+      - run: cargo publish --locked
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-
-      - name: Create the GitHub release
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}

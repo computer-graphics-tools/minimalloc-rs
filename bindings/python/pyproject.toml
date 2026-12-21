@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "minimalloc-rs"
-version = "0.2.0"
+dynamic = ["version"]
 description = "Upstream MiniMalloc's Python package on top of the pure-Rust port."
 license = "MIT AND Apache-2.0"
 requires-python = ">=3.10"
