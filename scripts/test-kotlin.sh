@@ -10,8 +10,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
 
 cargo rustc --lib --locked --release --features bindings-uniffi --crate-type cdylib
+# Java on Windows separates classpath entries with `;`.
+separator=:
 case "$(uname -s)" in
   Darwin) library=target/release/libminimalloc.dylib ;;
+  MINGW*|MSYS*) library=target/release/minimalloc.dll separator=";" ;;
   *) library=target/release/libminimalloc.so ;;
 esac
 work="target/kotlin"
@@ -29,4 +32,4 @@ echo "$JNA_SHA256  $jna" | shasum -a 256 --check --status
 
 kotlinc -nowarn -classpath "$jna" -include-runtime -d "$work/test.jar" \
   "$work/generated" bindings/kotlin/MiniMallocTest.kt
-java -Djna.library.path="$(dirname "$library")" -classpath "$work/test.jar:$jna" MiniMallocTestKt
+java -Djna.library.path="$(dirname "$library")" -classpath "$work/test.jar$separator$jna" MiniMallocTestKt

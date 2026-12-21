@@ -84,7 +84,7 @@ jobs:
         run: uv run --no-sync --project bindings/python python -c "import pathlib, minimalloc._minimalloc as m; p = pathlib.Path(m.__file__).resolve(); root = pathlib.Path('bindings/python').resolve(); assert p.is_relative_to(root), p"
       - run: scripts/fetch-upstream.sh
         shell: bash
-      - run: uv run --no-sync --project bindings/python python -m pytest external/minimalloc/python/tests
+      - run: uv run --no-sync --project bindings/python python -m pytest -p scripts.upstream_windows_paths external/minimalloc/python/tests
 
   # Swift and Kotlin API tests against the UniFFI bindings.
   bindings:

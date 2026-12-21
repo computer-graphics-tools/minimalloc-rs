@@ -83,7 +83,7 @@ sources:
 ```sh
 uv sync --project bindings/python --extra test
 scripts/fetch-upstream.sh   # upstream MiniMalloc at the ported revision
-uv run --no-sync --project bindings/python python -m pytest external/minimalloc/python/tests
+uv run --no-sync --project bindings/python python -m pytest -p scripts.upstream_windows_paths external/minimalloc/python/tests
 ```
 
 ## Swift and Kotlin
