@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: rustfmt
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      # rustfmt.toml uses nightly-only import options.
+      - run: cargo +nightly fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: PYO3_PYTHON="$(uv python find)" cargo clippy --locked --all-targets --features bindings-pyo3 -- -D warnings
+      - run: cargo doc --locked --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+      # The core is pure Rust, so every supported target type-checks from one host.
+      - name: Check targets
+        run: |
+          for target in aarch64-unknown-linux-gnu x86_64-pc-windows-msvc aarch64-apple-darwin \
+            x86_64-apple-darwin aarch64-apple-ios aarch64-apple-ios-sim aarch64-linux-android wasm32-wasip1; do
+            rustup target add "$target"
+            cargo check --locked --target "$target"
+          done
+      - run: cargo publish --locked --dry-run
+
+  msrv:
+    name: MSRV
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.98
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+
+  # Rust tests, then upstream MiniMalloc's untouched Python suite against the extension.
+  test:
+    name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, python: "3.10" }
+          - { os: macos-latest, python: "3.14" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked --project bindings/python --extra test
+      - name: Check that tests import this repository's extension
+        run: uv run --no-sync --project bindings/python python -c "import pathlib, minimalloc._minimalloc as m; p = pathlib.Path(m.__file__).resolve(); root = pathlib.Path('bindings/python').resolve(); assert p.is_relative_to(root), p"
+      - run: scripts/fetch-upstream.sh
+        shell: bash
+      - run: uv run --no-sync --project bindings/python python -m pytest external/minimalloc/python/tests

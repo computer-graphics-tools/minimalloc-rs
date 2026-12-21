@@ -1,0 +1,33 @@
+[package]
+name = "minimalloc-rs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+authors = ["Eugene Bokhan <eugenebokhan@icloud.com>"]
+description = "A pure-Rust port of MiniMalloc, a static memory allocator for hardware-accelerated machine learning"
+license = "MIT AND Apache-2.0"
+repository = "https://github.com/computer-graphics-tools/minimalloc-rs"
+documentation = "https://docs.rs/minimalloc-rs"
+readme = "README.md"
+keywords = ["memory", "allocator", "static-allocation", "ml"]
+categories = ["memory-management", "algorithms"]
+include = ["/src", "/tests", "/LICENSE", "/LICENSE-APACHE", "/README.md"]
+
+[lib]
+name = "minimalloc"
+
+[features]
+bindings-pyo3 = [
+    "mirai-bindings/bindings-pyo3",
+    "dep:pyo3",
+    "dep:pyo3-stub-gen",
+]
+
+[dependencies]
+mirai-bindings = "0.1.1"
+pyo3 = { version = "0.30.1", features = ["abi3-py310", "multiple-pymethods"], optional = true }
+pyo3-stub-gen = { version = "0.23.3", optional = true }
+thiserror = "2.0.21"
+
+[lints.clippy]
+too_many_arguments = "allow"
